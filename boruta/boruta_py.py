@@ -639,6 +639,13 @@ class BorutaPy(BaseEstimator, SelectorMixin):
         if self.alpha <= 0 or self.alpha > 1:
             raise ValueError('Alpha should be between 0 and 1.')
 
+        # the main loop runs while _iter < max_iter with _iter starting at 1,
+        # so max_iter < 2 runs zero iterations and crashes afterwards
+        if (isinstance(self.max_iter, bool)
+                or not isinstance(self.max_iter, (int, np.integer))
+                or self.max_iter < 2):
+            raise ValueError('max_iter should be an integer greater than 1.')
+
     def _print_results(self, dec_reg, _iter, flag):
         n_iter = str(_iter) + ' / ' + str(self.max_iter)
         n_confirmed = np.where(dec_reg == 1)[0].shape[0]
