@@ -138,3 +138,13 @@ def test_boruta_with_decision_trees(tree, Xy):
         bt.fit(X, y)
 
     assert str(record.value) == msg
+
+
+@pytest.mark.parametrize("max_iter", [0, 1, -1, 2.5, "invalid"])
+def test_boruta_invalid_max_iter(max_iter, Xy):
+    # max_iter < 2 runs zero iterations and previously crashed with a cryptic
+    # IndexError instead of a clear validation error.
+    X, y = Xy
+    bt = BorutaPy(RandomForestClassifier(n_estimators=10), max_iter=max_iter)
+    with pytest.raises(ValueError, match="max_iter should be an integer"):
+        bt.fit(X, y)
