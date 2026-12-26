@@ -633,10 +633,10 @@ class BorutaPy(BaseEstimator, SelectorMixin):
         """
         # check X and y are consistent len, X is Array and y is column
         X, y = check_X_y(X, y)
-        if self.perc <= 0 or self.perc > 100:
+        if not 0 < self.perc <= 100:
             raise ValueError('The percentile should be between 0 and 100.')
 
-        if self.alpha <= 0 or self.alpha > 1:
+        if not 0 < self.alpha <= 1:
             raise ValueError('Alpha should be between 0 and 1.')
 
     def _print_results(self, dec_reg, _iter, flag):

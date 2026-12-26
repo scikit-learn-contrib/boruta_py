@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -138,3 +140,44 @@ def test_boruta_with_decision_trees(tree, Xy):
         bt.fit(X, y)
 
     assert str(record.value) == msg
+
+
+@pytest.mark.parametrize(
+    "parameter, invalid_values, expected_msg",
+    [
+        (
+            "alpha",
+            [float("nan"), np.float32("nan"), np.float64("nan"), -np.inf, np.inf, 0, -0.1, 1.01],
+            "Alpha should be between 0 and 1.",
+        ),
+        (
+            "perc",
+            [float("nan"), np.float32("nan"), np.float64("nan"), -np.inf, np.inf, 0, -1, 100.1],
+            "The percentile should be between 0 and 100.",
+        ),
+    ],
+)
+def test_rejects_invalid_thresholds_before_fitting(Xy, parameter, invalid_values, expected_msg):
+    X, y = Xy
+    for value in invalid_values:
+        forest = RandomForestClassifier(max_depth=3, n_jobs=1)
+        bt = BorutaPy(forest, n_estimators=3, max_iter=3, random_state=7, **{parameter: value})
+        with patch.object(forest, "fit", wraps=forest.fit) as mock_fit:
+            with pytest.raises(ValueError) as record:
+                bt.fit(X, y)
+            assert str(record.value) == expected_msg
+            mock_fit.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "parameter, valid_values",
+    [
+        ("alpha", [np.nextafter(0.0, 1.0), 0.05, 1, np.float32(1.0), np.int64(1)]),
+        ("perc", [np.nextafter(0.0, 1.0), 50, 100, np.float32(100.0), np.int64(100)]),
+    ],
+)
+def test_valid_threshold_boundaries_pass_check_params(Xy, parameter, valid_values):
+    X, y = Xy
+    for value in valid_values:
+        bt = BorutaPy(RandomForestClassifier(max_depth=3), **{parameter: value})
+        bt._check_params(X, y)
